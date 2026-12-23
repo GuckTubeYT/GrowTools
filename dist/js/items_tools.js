@@ -420,6 +420,15 @@ function process_item_encoder(result, using_txt) {
                 if (version >= 26) {
                     encoded_buffer_file[mem_pos++] = Number(result1[57]);
                 }
+
+                if (version >= 27) {
+                    var str27 = result1[58] !== undefined ? result1[58].replace(/\r$/, "") : "";
+                    len = str27.length;
+                    write_buffer_number(mem_pos, 2, len);
+                    mem_pos += 2;
+                    write_buffer_string(mem_pos, len, str27);
+                    mem_pos += len;
+                }
             }
         }
     } else {
@@ -596,6 +605,15 @@ function process_item_encoder(result, using_txt) {
             if (result.version >= 26) {
                 encoded_buffer_file[mem_pos++] = Number(result.items[a].int_version_26);
             }
+
+            if (result.version >= 27) {
+                var str27 = result.items[a].str_version_27 || "";
+                len = str27.length;
+                write_buffer_number(mem_pos, 2, len);
+                mem_pos += 2;
+                write_buffer_string(mem_pos, len, str27);
+                mem_pos += len;
+            }
         }
     }
 }
@@ -646,7 +664,7 @@ function item_decoder(file, using_editor) {
         var version = read_buffer_number(arrayBuffer, 0, 2);
         var item_count = read_buffer_number(arrayBuffer, 2, 4);
 
-        if (version > 26) {
+        if (version > 27) {
             return Swal.mixin({
                 toast: true,
                 position: 'top-end',
@@ -868,6 +886,13 @@ function item_decoder(file, using_editor) {
                 var int_version_26 = arrayBuffer[mem_pos++];
             }
 
+            if (version >= 27) {
+                len = read_buffer_number(arrayBuffer, mem_pos, 2)
+                mem_pos += 2;
+                var str_version_27 = read_buffer_string(arrayBuffer, mem_pos, len);
+                mem_pos += len;
+            }
+
             if (item_id != a) console.log(`Unordered Items at ${a}`)
 
             data_json.items[a] = {}
@@ -944,6 +969,7 @@ function item_decoder(file, using_editor) {
             data_json.items[a].hit_sound_fx = hit_sound_fx
             data_json.items[a].hit_sound_fx_hash = hit_sound_fx_hash
             data_json.items[a].int_version_26 = int_version_26
+            data_json.items[a].str_version_27 = str_version_27
         }
         if (using_editor) {
             if (!$.fn.dataTable.isDataTable("#itemsList")) {
@@ -1052,6 +1078,7 @@ function editItems(posArray) {
     document.getElementById("hit_sound_fx").value = data_json.items[posArray].hit_sound_fx
     document.getElementById("hit_sound_fx_hash").value = data_json.items[posArray].hit_sound_fx_hash
     document.getElementById("int_version_26").value = data_json.items[posArray].int_version_26
+    document.getElementById("str_version_27").value = data_json.items[posArray].str_version_27 ?? ""
     document.getElementById("editItemsButton").setAttribute("onclick", `processEditItems(${posArray})`)
 }
 
@@ -1124,5 +1151,6 @@ function processEditItems(posArray) {
     data_json.items[posArray].hit_sound_fx = document.getElementById("hit_sound_fx").value
     data_json.items[posArray].hit_sound_fx_hash = document.getElementById("hit_sound_fx_hash").value
     data_json.items[posArray].int_version_26 = document.getElementById("int_version_26").value
+    data_json.items[posArray].str_version_27 = document.getElementById("str_version_27").value
     $("#modal-editItems").modal("hide")
 }
